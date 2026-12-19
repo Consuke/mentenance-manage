@@ -1,0 +1,7 @@
+# ローカル開発用（wrangler dev が読む）。.dev.vars にコピーして値を入れる
+BETTER_AUTH_SECRET=ここに32文字以上のランダムな文字列
+GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxx
+# next dev（localhost:3000）から使うとき
+BETTER_AUTH_URL=http://localhost:3000
+TRUSTED_ORIGINS=http://localhost:3000,http://localhost:8787

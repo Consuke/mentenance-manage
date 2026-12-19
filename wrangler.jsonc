@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sumai-mente",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // 画面は next build で書き出した out/ をそのまま配信する。/api/* だけ Worker が受ける
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sumai-mente",
+      // `npx wrangler d1 create sumai-mente --location apac` で表示された ID に置き換える
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "vars": {
+    // 公開URL。デプロイ後に表示される workers.dev のURL（または独自ドメイン）に置き換える
+    "BETTER_AUTH_URL": "http://localhost:8787"
+  },
+  "observability": { "enabled": true }
+}

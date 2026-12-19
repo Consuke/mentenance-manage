@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ホーム</title></head>
+<body>
+
+<style>
+body{margin:0}
+a{color:#1f5fa8}a:hover{color:#174a84}
+</style>
+
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #ffffff; color: #222222; font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif; overflow: hidden; position: relative">
+  <div style="padding: 16px 16px 8px; border-bottom: 1px solid #e3e3e3">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 700">次にやること</h1>
+      <span style="font-size: 13px; color: #666666">12月18日（金）</span>
+    </div>
+    <div style="display: flex; align-items: flex-end; gap: 10px; margin-top: 10px">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+        <label for="filter" style="font-size: 12px; color: #444444">表示するタスク</label>
+        <select id="filter" style="height: 40px; font: inherit; font-size: 15px; padding: 0 8px; border: 1px solid #8a8a8a; border-radius: 4px; background: #ffffff; color: #222222">
+          <option selected="">すべて（個人＋家族）</option><option>個人だけ</option><option>家族だけ</option><option>自分が担当</option>
+        </select>
+      </div>
+      <a href="Edit.dc.html" style="height: 40px; padding: 0 14px; border-radius: 4px; background: #1f5fa8; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; display: flex; align-items: center; flex: none">＋ 追加</a>
+    </div>
+  </div>
+
+  <div style="flex: 1; overflow: hidden; padding: 0 16px">
+    <h2 style="margin: 14px 0 4px; font-size: 13px; font-weight: 700; color: #a3470d">期限切れ　2件</h2>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eeeeee">
+      <button type="button" aria-label="エアコンのフィルター掃除を完了にする" style="height: 36px; width: 52px; flex: none; border: 1px solid #a3470d; border-radius: 4px; background: #ffffff; color: #a3470d; font: inherit; font-size: 13px; font-weight: 700">完了</button>
+      <a href="Complete.dc.html" style="flex: 1; min-width: 0; text-decoration: none; color: #222222">
+        <div style="font-size: 15px">エアコンのフィルター掃除</div>
+        <div style="font-size: 12px; color: #a3470d; margin-top: 2px">3日過ぎ・前回 17日前</div>
+      </a>
+      <span style="font-size: 11px; padding: 2px 6px; border: 1px solid #999999; border-radius: 4px; color: #555555">家族</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eeeeee">
+      <button type="button" aria-label="浄水器のカートリッジ交換を完了にする" style="height: 36px; width: 52px; flex: none; border: 1px solid #a3470d; border-radius: 4px; background: #ffffff; color: #a3470d; font: inherit; font-size: 13px; font-weight: 700">完了</button>
+      <a href="Complete.dc.html" style="flex: 1; min-width: 0; text-decoration: none; color: #222222">
+        <div style="font-size: 15px">浄水器のカートリッジ交換</div>
+        <div style="font-size: 12px; color: #a3470d; margin-top: 2px">1日過ぎ・前回 91日前</div>
+      </a>
+      <span style="font-size: 11px; padding: 2px 6px; border: 1px solid #999999; border-radius: 4px; color: #555555">個人</span>
+    </div>
+
+    <h2 style="margin: 16px 0 4px; font-size: 13px; font-weight: 700; color: #444444">今週</h2>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eeeeee">
+      <button type="button" aria-label="換気扇フィルターの交換を完了にする" style="height: 36px; width: 52px; flex: none; border: 1px solid #1f5fa8; border-radius: 4px; background: #ffffff; color: #1f5fa8; font: inherit; font-size: 13px; font-weight: 700">完了</button>
+      <a href="Complete.dc.html" style="flex: 1; min-width: 0; text-decoration: none; color: #222222">
+        <div style="font-size: 15px">換気扇フィルターの交換</div>
+        <div style="font-size: 12px; color: #666666; margin-top: 2px">12/20（日）・担当 はるか</div>
+      </a>
+      <span style="font-size: 11px; padding: 2px 6px; border: 1px solid #999999; border-radius: 4px; color: #555555">家族</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eeeeee">
+      <button type="button" aria-label="歯ブラシの交換を完了にする" style="height: 36px; width: 52px; flex: none; border: 1px solid #1f5fa8; border-radius: 4px; background: #ffffff; color: #1f5fa8; font: inherit; font-size: 13px; font-weight: 700">完了</button>
+      <a href="Complete.dc.html" style="flex: 1; min-width: 0; text-decoration: none; color: #222222">
+        <div style="font-size: 15px">歯ブラシの交換</div>
+        <div style="font-size: 12px; color: #666666; margin-top: 2px">12/22（火）</div>
+      </a>
+      <span style="font-size: 11px; padding: 2px 6px; border: 1px solid #999999; border-radius: 4px; color: #555555">個人</span>
+    </div>
+
+    <h2 style="margin: 16px 0 4px; font-size: 13px; font-weight: 700; color: #444444">今月</h2>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eeeeee">
+      <button type="button" aria-label="火災警報器のテストを完了にする" style="height: 36px; width: 52px; flex: none; border: 1px solid #1f5fa8; border-radius: 4px; background: #ffffff; color: #1f5fa8; font: inherit; font-size: 13px; font-weight: 700">完了</button>
+      <a href="Complete.dc.html" style="flex: 1; min-width: 0; text-decoration: none; color: #222222">
+        <div style="font-size: 15px">火災警報器のテスト</div>
+        <div style="font-size: 12px; color: #666666; margin-top: 2px">12/28（月）・半年ごと</div>
+      </a>
+      <span style="font-size: 11px; padding: 2px 6px; border: 1px solid #999999; border-radius: 4px; color: #555555">家族</span>
+    </div>
+
+    <h2 style="margin: 16px 0 4px; font-size: 13px; font-weight: 700; color: #444444">それ以降　8件</h2>
+    <a href="#" style="display: block; padding: 10px 0; font-size: 14px">すべて表示</a>
+  </div>
+
+  <div style="margin: 0 12px 10px; padding: 10px 12px; background: #333333; color: #ffffff; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px">
+    <span>「お風呂の排水口掃除」を完了にしました</span>
+    <button type="button" style="height: 32px; padding: 0 8px; border: none; background: none; color: #9cc3f0; font-size: 13px; font-weight: 700; flex: none">取り消す</button>
+  </div>
+
+  <nav style="height: 64px; flex: none; border-top: 1px solid #e3e3e3; display: flex; align-items: center; justify-content: space-around; font-size: 12px">
+    <a href="Main.dc.html" style="color: #1f5fa8; text-decoration: none; font-weight: 700; padding: 12px">ホーム</a>
+    <a href="#" style="color: #555555; text-decoration: none; padding: 12px">履歴</a>
+    <a href="Members.dc.html" style="color: #555555; text-decoration: none; padding: 12px">メンバー</a>
+    <a href="Settings.dc.html" style="color: #555555; text-decoration: none; padding: 12px">設定</a>
+  </nav>
+</div>
+</body></html>
