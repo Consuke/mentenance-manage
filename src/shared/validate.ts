@@ -1,6 +1,6 @@
 /** 同期で受け取った変更の検証（サーバー側で使う） */
 import { isYmd } from "../lib/date";
-import { COMPLETION_PATCH_FIELDS, TASK_PATCH_FIELDS } from "./types";
+import { COMPLETION_PATCH_FIELDS, SHOPPING_PATCH_FIELDS, TASK_PATCH_FIELDS } from "./types";
 
 type Result = { ok: true; value: Record<string, unknown> } | { ok: false; reason: string };
 
@@ -94,6 +94,33 @@ export function sanitizeCompletionPatch(patch: Record<string, unknown>): Result 
         break;
       case "cost":
         parsed = intOrNull(v, 0, 100_000_000);
+        break;
+    }
+    if (parsed === undefined) return { ok: false, reason: `invalid ${key}` };
+    out[key] = parsed;
+  }
+  return { ok: true, value: out };
+}
+
+export function sanitizeShoppingPatch(patch: Record<string, unknown>): Result {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(patch)) {
+    if (!(SHOPPING_PATCH_FIELDS as readonly string[]).includes(key)) continue;
+    const v = patch[key];
+    let parsed: unknown;
+    switch (key) {
+      case "spaceId":
+      case "title":
+        parsed = str(v, 100, false);
+        break;
+      case "note":
+        parsed = str(v, 500);
+        break;
+      case "taskId":
+        parsed = str(v, 100);
+        break;
+      case "checkedAt":
+        parsed = v === null ? null : typeof v === "string" && v.length <= 40 ? v : undefined;
         break;
     }
     if (parsed === undefined) return { ok: false, reason: `invalid ${key}` };

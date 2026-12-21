@@ -2,8 +2,8 @@
  * 最小限の Service Worker：画面（静的ファイル）を端末に保存して、オフラインでも開けるようにする。
  * /api/* は扱わない（同期はアプリ側で行う）。
  */
-const CACHE = "sumai-mente-v1";
-const PAGES = ["/", "/task/", "/edit/", "/history/", "/members/", "/settings/", "/login/", "/invite/"];
+const CACHE = "sumai-mente-v2";
+const PAGES = ["/", "/shopping/", "/task/", "/edit/", "/history/", "/members/", "/settings/", "/login/", "/invite/"];
 
 // 各画面のHTMLと、そこから読み込むJS・CSSをまとめて保存する（初回からオフラインで開けるように）
 async function precache() {
@@ -85,5 +85,44 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(() => caches.match(req)),
+  );
+});
+
+/* ---------- 期限のお知らせ（Webプッシュ） ---------- */
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  const title = data.title || "住まいのメンテ";
+  // 届いた通知は必ず表示する（表示しないと購読が消されるブラウザがある）
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || "",
+      tag: data.tag || "sumai-mente",
+      renotify: true,
+      icon: "/icon-192.png",
+      badge: "/badge-96.png",
+      data: { url: data.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (new URL(c.url).origin === self.location.origin && "focus" in c) {
+          c.navigate(url).catch(() => undefined);
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
   );
 });

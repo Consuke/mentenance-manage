@@ -2,7 +2,7 @@
  * 端末内のデータ（IndexedDB / Dexie）。画面はここだけを読み書きする。
  */
 import Dexie, { type EntityTable } from "dexie";
-import type { Completion, Mutation, Space, SpaceMember, Task } from "../shared/types";
+import type { Completion, Mutation, ShoppingItem, Space, SpaceMember, Task } from "../shared/types";
 
 export interface OutboxRow extends Mutation {
   localId?: number;
@@ -27,6 +27,7 @@ export class AppDB extends Dexie {
   members!: EntityTable<SpaceMember, "id">;
   tasks!: EntityTable<Task, "id">;
   completions!: EntityTable<Completion, "id">;
+  shopping!: EntityTable<ShoppingItem, "id">;
   outbox!: EntityTable<OutboxRow, "localId">;
   meta!: EntityTable<MetaRow, "key">;
 
@@ -39,6 +40,9 @@ export class AppDB extends Dexie {
       completions: "id, taskId, spaceId, doneOn",
       outbox: "++localId, rowId",
       meta: "key",
+    });
+    this.version(2).stores({
+      shopping: "id, spaceId",
     });
   }
 }
@@ -56,12 +60,13 @@ export async function setMeta(key: string, value: unknown): Promise<void> {
 
 /** ログアウトや別のユーザーでのログイン時に、端末のデータを全部消す */
 export async function clearAllData(): Promise<void> {
-  await db.transaction("rw", [db.spaces, db.members, db.tasks, db.completions, db.outbox, db.meta], async () => {
+  await db.transaction("rw", [db.spaces, db.members, db.tasks, db.completions, db.shopping, db.outbox, db.meta], async () => {
     await Promise.all([
       db.spaces.clear(),
       db.members.clear(),
       db.tasks.clear(),
       db.completions.clear(),
+      db.shopping.clear(),
       db.outbox.clear(),
       db.meta.clear(),
     ]);

@@ -165,6 +165,22 @@ export const completions = sqliteTable(
   (t) => [index("completions_space_seq_idx").on(t.spaceId, t.seq), index("completions_task_idx").on(t.taskId)],
 );
 
+export const shoppingItems = sqliteTable(
+  "shopping_items",
+  {
+    id: text("id").primaryKey(),
+    spaceId: text("spaceId").notNull(),
+    title: text("title").notNull(),
+    note: text("note"),
+    taskId: text("taskId"),
+    checkedAt: text("checkedAt"),
+    checkedBy: text("checkedBy"),
+    createdBy: text("createdBy").notNull(),
+    ...syncCols,
+  },
+  (t) => [index("shopping_items_space_seq_idx").on(t.spaceId, t.seq)],
+);
+
 /** 別のスペースへ移動したタスクなどを、移動元のメンバーの端末から消すための印 */
 export const tombstones = sqliteTable(
   "tombstones",
@@ -203,4 +219,19 @@ export const pushSubscriptions = sqliteTable(
     createdAt: text("createdAt").notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
   },
   (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);
+
+/** 通知の設定（ユーザーごと） */
+export const notificationPrefs = sqliteTable(
+  "notification_prefs",
+  {
+    userId: text("userId").primaryKey(),
+    /** 日本時間の何時に送るか（0〜23）。null は送らない */
+    hour: integer("hour"),
+    scope: text("scope", { enum: ["all", "mine", "personal"] }).notNull().default("all"),
+    /** 最後に送った日（日本時間の YYYY-MM-DD）。同じ日に2回送らないため */
+    lastSentOn: text("lastSentOn"),
+    updatedAt: text("updatedAt").notNull(),
+  },
+  (t) => [index("notification_prefs_hour_idx").on(t.hour)],
 );

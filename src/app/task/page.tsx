@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { completeTask, deleteCompletion, snoozeTask, updateCompletion } from "../../client/actions";
+import { addShoppingItem, completeTask, deleteCompletion, deleteShoppingItems, snoozeTask } from "../../client/actions";
 import { spaceLabel, useAppData, type TaskView } from "../../client/hooks";
 import { useShell } from "../../components/AppShell";
 import { CompletionEditor, parseCost } from "../../components/CompletionEditor";
@@ -39,17 +39,20 @@ function TaskInner() {
   const history = data.completions
     .filter((c) => c.taskId === id)
     .sort((a, b) => b.doneOn.localeCompare(a.doneOn) || b.createdAt.localeCompare(a.createdAt));
-  return <TaskDetail key={task.id} task={task} history={history} memberName={data.memberName} />;
+  const inList = data.shopping.some((i) => i.taskId === id && !i.checkedAt);
+  return <TaskDetail key={task.id} task={task} history={history} memberName={data.memberName} inShoppingList={inList} />;
 }
 
 function TaskDetail({
   task,
   history,
   memberName,
+  inShoppingList,
 }: {
   task: TaskView;
   history: Completion[];
   memberName: (id: string | null | undefined) => string;
+  inShoppingList: boolean;
 }) {
   const router = useRouter();
   const { showToast } = useShell();
@@ -88,6 +91,15 @@ function TaskDetail({
     const cid = await completeTask(task.id, doneOn, { note: memo.trim() || null, cost: c });
     showToast(`「${task.title}」を完了にしました`, () => deleteCompletion(cid));
     router.push("/");
+  }
+
+  /** 型番メモがあればその1行目を、無ければタスク名から「交換」などを除いた名前を買い物リストに入れる */
+  async function addToShopping() {
+    const fromTitle = task.title.replace(/の?(交換|掃除|点検|テスト|手入れ)$/, "").trim() || task.title;
+    const title = task.partInfo?.split("\n")[0].trim().slice(0, 100) || fromTitle;
+    const note = task.partInfo && task.partInfo.trim() !== title ? task.partInfo.trim().slice(0, 500) : null;
+    const id = await addShoppingItem({ spaceId: task.spaceId, title, note, taskId: task.id });
+    showToast(`買い物リストに「${title}」を入れました`, () => deleteShoppingItems([id]));
   }
 
   async function snooze() {
@@ -177,6 +189,15 @@ function TaskDetail({
         {!task.archivedAt && task.due && (
           <button type="button" className="link-row" style={{ textAlign: "center", marginTop: -8, fontSize: 13 }} onClick={snooze}>
             今回は見送って1週間延ばす
+          </button>
+        )}
+        {inShoppingList ? (
+          <Link href="/shopping/" className="link-row" style={{ textAlign: "center", marginTop: -8, fontSize: 13 }}>
+            買い物リストに入っています
+          </Link>
+        ) : (
+          <button type="button" className="link-row" style={{ textAlign: "center", marginTop: -8, fontSize: 13 }} onClick={addToShopping}>
+            ＋ 買い物リストに入れる{task.partInfo ? "（型番メモから）" : ""}
           </button>
         )}
       </div>

@@ -13,9 +13,10 @@ import {
   type SpaceMember,
   type Task,
   type Completion,
+  type ShoppingItem,
   type Tombstone,
 } from "../src/shared/types";
-import { sanitizeCompletionPatch, sanitizeTaskPatch } from "../src/shared/validate";
+import { sanitizeCompletionPatch, sanitizeShoppingPatch, sanitizeTaskPatch } from "../src/shared/validate";
 import { all, BUMP, HttpError, nowIso, placeholders, runBatch, SEQ, type Stmt } from "./util";
 
 /* ------------------------------------------------------------------ */
@@ -79,11 +80,17 @@ interface CompletionState {
   deletedAt: string | null;
 }
 
+interface ShoppingState {
+  spaceId: string;
+  deletedAt: string | null;
+}
+
 export interface PushState {
   memberSpaceIds: Set<string>;
   applied: Set<string>;
   tasks: Map<string, TaskState>;
   completions: Map<string, CompletionState>;
+  shopping: Map<string, ShoppingState>;
 }
 
 export interface PushPlan {
@@ -309,6 +316,80 @@ export function planPush(userId: string, mutations: Mutation[], state: PushState
       continue;
     }
 
+    if (m.table === "shopping_items") {
+      const existing = state.shopping.get(m.rowId);
+
+      if (m.op === "delete") {
+        if (!existing) {
+          ok(m);
+          continue;
+        }
+        if (!isMember(existing.spaceId)) {
+          reject(m, "forbidden");
+          continue;
+        }
+        if (!existing.deletedAt) {
+          statements.push(BUMP, {
+            sql: `UPDATE shopping_items SET deletedAt = ?, updatedAt = ?, seq = ${SEQ} WHERE id = ? AND deletedAt IS NULL`,
+            params: [now, now, m.rowId],
+          });
+          existing.deletedAt = now;
+        }
+        ok(m);
+        continue;
+      }
+
+      const parsed = sanitizeShoppingPatch(m.patch ?? {});
+      if (!parsed.ok) {
+        reject(m, parsed.reason);
+        continue;
+      }
+      const patch = parsed.value;
+      // 買った印を付けたら、付けた人を記録する
+      if ("checkedAt" in patch) patch.checkedBy = patch.checkedAt ? userId : null;
+
+      if (!existing) {
+        const spaceId = patch.spaceId as string | undefined;
+        if (!spaceId || !patch.title) {
+          reject(m, "missing spaceId or title");
+          continue;
+        }
+        if (!isMember(spaceId)) {
+          reject(m, "forbidden");
+          continue;
+        }
+        const cols = Object.keys(patch);
+        statements.push(BUMP, {
+          sql: `INSERT INTO shopping_items (id, ${cols.join(", ")}, createdBy, createdAt, updatedAt, seq)
+                VALUES (?, ${placeholders(cols.length)}, ?, ?, ?, ${SEQ}) ON CONFLICT(id) DO NOTHING`,
+          params: [m.rowId, ...cols.map((c) => patch[c]), userId, now, now],
+        });
+        state.shopping.set(m.rowId, { spaceId, deletedAt: null });
+        ok(m);
+        continue;
+      }
+
+      if (!isMember(existing.spaceId)) {
+        reject(m, "forbidden");
+        continue;
+      }
+      if (existing.deletedAt) {
+        ok(m);
+        continue;
+      }
+      delete patch.spaceId; // 別のスペースへの移動はさせない
+      const cols = Object.keys(patch);
+      if (cols.length > 0) {
+        statements.push(BUMP, {
+          sql: `UPDATE shopping_items SET ${cols.map((c) => `${c} = ?`).join(", ")}, updatedAt = ?, seq = ${SEQ}
+                WHERE id = ? AND deletedAt IS NULL`,
+          params: [...cols.map((c) => patch[c]), now, m.rowId],
+        });
+      }
+      ok(m);
+      continue;
+    }
+
     reject(m, "unknown table");
   }
 
@@ -323,7 +404,7 @@ function isMutation(v: unknown): v is Mutation {
     m.mutationId.length <= 100 &&
     typeof m.rowId === "string" &&
     m.rowId.length <= 100 &&
-    (m.table === "tasks" || m.table === "completions") &&
+    (m.table === "tasks" || m.table === "completions" || m.table === "shopping_items") &&
     (m.op === "upsert" || m.op === "delete") &&
     (m.patch === undefined || (typeof m.patch === "object" && m.patch !== null))
   );
@@ -340,8 +421,10 @@ export async function handlePush(db: D1Database, userId: string, body: unknown):
   const mutationIds = mutations.map((m) => m.mutationId);
   const taskIds = new Set<string>();
   const completionIds = new Set<string>();
+  const shoppingIds = new Set<string>();
   for (const m of mutations) {
     if (m.table === "tasks") taskIds.add(m.rowId);
+    else if (m.table === "shopping_items") shoppingIds.add(m.rowId);
     else {
       completionIds.add(m.rowId);
       const t = m.patch?.taskId;
@@ -350,6 +433,7 @@ export async function handlePush(db: D1Database, userId: string, body: unknown):
   }
   const tIds = [...taskIds];
   const cIds = [...completionIds];
+  const sIds = [...shoppingIds];
 
   // 読み込みは1往復にまとめる
   const reads: Stmt[] = [
@@ -368,8 +452,11 @@ export async function handlePush(db: D1Database, userId: string, body: unknown):
           params: cIds,
         }
       : { sql: "SELECT NULL AS id, NULL AS spaceId, NULL AS taskId, NULL AS deletedAt WHERE 0", params: [] },
+    sIds.length
+      ? { sql: `SELECT id, spaceId, deletedAt FROM shopping_items WHERE id IN (${placeholders(sIds.length)})`, params: sIds }
+      : { sql: "SELECT NULL AS id, NULL AS spaceId, NULL AS deletedAt WHERE 0", params: [] },
   ];
-  const [membersR, appliedR, tasksR, compsR] = await runBatch(db, reads);
+  const [membersR, appliedR, tasksR, compsR, shopR] = await runBatch(db, reads);
 
   const state: PushState = {
     memberSpaceIds: new Set((membersR.results as { spaceId: string }[]).map((r) => r.spaceId)),
@@ -380,6 +467,9 @@ export async function handlePush(db: D1Database, userId: string, body: unknown):
         r.id,
         { spaceId: r.spaceId, taskId: r.taskId, deletedAt: r.deletedAt },
       ]),
+    ),
+    shopping: new Map(
+      (shopR.results as ({ id: string } & ShoppingState)[]).map((r) => [r.id, { spaceId: r.spaceId, deletedAt: r.deletedAt }]),
     ),
   };
 
@@ -464,13 +554,14 @@ export async function handlePull(db: D1Database, userId: string, url: URL): Prom
     members: [],
     tasks: [],
     completions: [],
+    shoppingItems: [],
     tombstones: [],
   };
   if (targetIds.length === 0) return empty;
 
   const ph = placeholders(targetIds.length);
   const lim = PULL_LIMIT;
-  const [spacesR, membersR, tasksR, compsR, tombR] = await runBatch(db, [
+  const [spacesR, membersR, tasksR, compsR, shopR, tombR] = await runBatch(db, [
     {
       sql: `SELECT * FROM spaces WHERE id IN (${ph}) AND seq > ? ORDER BY seq LIMIT ${lim}`,
       params: [...targetIds, from],
@@ -489,12 +580,16 @@ export async function handlePull(db: D1Database, userId: string, url: URL): Prom
       params: [...targetIds, from],
     },
     {
+      sql: `SELECT * FROM shopping_items WHERE spaceId IN (${ph}) AND seq > ? ORDER BY seq LIMIT ${lim}`,
+      params: [...targetIds, from],
+    },
+    {
       sql: `SELECT tableName AS "table", rowId, seq FROM tombstones WHERE spaceId IN (${ph}) AND seq > ? ORDER BY seq LIMIT ${lim}`,
       params: [...targetIds, from],
     },
   ]);
 
-  const lists = [spacesR, membersR, tasksR, compsR, tombR].map((r) => (r.results ?? []) as { seq: number }[]);
+  const lists = [spacesR, membersR, tasksR, compsR, shopR, tombR].map((r) => (r.results ?? []) as { seq: number }[]);
   let cursor = from;
   let limitedCursor = Infinity;
   for (const list of lists) {
@@ -515,6 +610,7 @@ export async function handlePull(db: D1Database, userId: string, url: URL): Prom
     members: lists[1] as unknown as SpaceMember[],
     tasks: lists[2] as unknown as Task[],
     completions: lists[3] as unknown as Completion[],
-    tombstones: lists[4] as unknown as Tombstone[],
+    shoppingItems: lists[4] as unknown as ShoppingItem[],
+    tombstones: lists[5] as unknown as Tombstone[],
   };
 }

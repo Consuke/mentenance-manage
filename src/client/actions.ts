@@ -5,7 +5,7 @@
  */
 import { v7 as uuidv7 } from "uuid";
 import { computeNextDue } from "../lib/schedule";
-import type { Completion, Mutation, Task } from "../shared/types";
+import type { Completion, Mutation, ShoppingItem, Task } from "../shared/types";
 import { TASK_PATCH_FIELDS } from "../shared/types";
 import { db, getMeta } from "./db";
 import { requestSync } from "./sync";
@@ -187,4 +187,82 @@ export async function deleteCompletion(id: string) {
     await recomputeLocal(c.taskId);
   });
   requestSync();
+}
+
+/* ---------- 買い物リスト ---------- */
+
+export async function addShoppingItem(input: { spaceId: string; title: string; note?: string | null; taskId?: string | null }) {
+  const userId = await currentUserId();
+  const id = uuidv7();
+  const now = nowIso();
+  const item: ShoppingItem = {
+    id,
+    spaceId: input.spaceId,
+    title: input.title,
+    note: input.note ?? null,
+    taskId: input.taskId ?? null,
+    checkedAt: null,
+    checkedBy: null,
+    createdBy: userId,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+    seq: 0,
+  };
+  await db.transaction("rw", [db.shopping, db.outbox], async () => {
+    await db.shopping.add(item);
+    await enqueue({
+      table: "shopping_items",
+      rowId: id,
+      op: "upsert",
+      patch: { spaceId: item.spaceId, title: item.title, note: item.note, taskId: item.taskId },
+    });
+  });
+  requestSync();
+  return id;
+}
+
+export async function updateShoppingItem(id: string, changes: Partial<Pick<ShoppingItem, "title" | "note">>) {
+  await db.transaction("rw", [db.shopping, db.outbox], async () => {
+    const item = await db.shopping.get(id);
+    if (!item) return;
+    const patch: Record<string, unknown> = {};
+    for (const k of ["title", "note"] as const) if (k in changes && changes[k] !== item[k]) patch[k] = changes[k];
+    if (Object.keys(patch).length === 0) return;
+    await db.shopping.update(id, { ...patch, updatedAt: nowIso() });
+    await enqueue({ table: "shopping_items", rowId: id, op: "upsert", patch });
+  });
+  requestSync();
+}
+
+/** 買った／まだ、を切り替える */
+export async function setShoppingChecked(id: string, checked: boolean) {
+  const userId = await currentUserId();
+  await db.transaction("rw", [db.shopping, db.outbox], async () => {
+    const item = await db.shopping.get(id);
+    if (!item) return;
+    const checkedAt = checked ? nowIso() : null;
+    await db.shopping.update(id, { checkedAt, checkedBy: checked ? userId : null, updatedAt: nowIso() });
+    await enqueue({ table: "shopping_items", rowId: id, op: "upsert", patch: { checkedAt } });
+  });
+  requestSync();
+}
+
+export async function deleteShoppingItems(ids: string[]) {
+  if (ids.length === 0) return;
+  await db.transaction("rw", [db.shopping, db.outbox], async () => {
+    for (const id of ids) {
+      await db.shopping.delete(id);
+      await enqueue({ table: "shopping_items", rowId: id, op: "delete" });
+    }
+  });
+  requestSync();
+}
+
+/** 取り消し用：消した行を元に戻す（新しい行として入れ直す） */
+export async function restoreShoppingItems(items: ShoppingItem[]) {
+  for (const it of items) {
+    const id = await addShoppingItem({ spaceId: it.spaceId, title: it.title, note: it.note, taskId: it.taskId });
+    if (it.checkedAt) await setShoppingChecked(id, true);
+  }
 }

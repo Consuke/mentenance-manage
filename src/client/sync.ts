@@ -132,8 +132,8 @@ async function pushAll(): Promise<boolean> {
 async function pullAll(reset: boolean) {
   if (reset) {
     // サーバーを正本として取り直す（未送信の変更は上に重ねて残る）
-    await db.transaction("rw", [db.spaces, db.members, db.tasks, db.completions, db.meta], async () => {
-      await Promise.all([db.spaces.clear(), db.members.clear(), db.tasks.clear(), db.completions.clear()]);
+    await db.transaction("rw", [db.spaces, db.members, db.tasks, db.completions, db.shopping, db.meta], async () => {
+      await Promise.all([db.spaces.clear(), db.members.clear(), db.tasks.clear(), db.completions.clear(), db.shopping.clear()]);
       await setMeta("knownSpaceIds", []);
       await setMeta("lastPulledSeq", 0);
     });
@@ -167,7 +167,7 @@ async function pullAll(reset: boolean) {
 }
 
 async function applyPull(r: PullResponse) {
-  await db.transaction("rw", [db.spaces, db.members, db.tasks, db.completions, db.outbox, db.meta], async () => {
+  await db.transaction("rw", [db.spaces, db.members, db.tasks, db.completions, db.shopping, db.outbox, db.meta], async () => {
     // 未送信の変更があれば、サーバーの行の上に重ねる
     const pending = await db.outbox.toArray();
     const byRow = new Map<string, typeof pending>();
@@ -216,6 +216,12 @@ async function applyPull(r: PullResponse) {
       else await db.completions.put(row);
     }
 
+    for (const it of r.shoppingItems ?? []) {
+      const row = it.deletedAt ? null : overlay(it);
+      if (!row) await db.shopping.delete(it.id);
+      else await db.shopping.put(row);
+    }
+
     // メンバーから外れたスペースのデータは消す
     const allowed = new Set(r.spaceIds);
     const stale = (await db.spaces.toArray()).filter((s) => !allowed.has(s.id)).map((s) => s.id);
@@ -224,6 +230,7 @@ async function applyPull(r: PullResponse) {
       await db.members.where("spaceId").anyOf(stale).delete();
       await db.tasks.where("spaceId").anyOf(stale).delete();
       await db.completions.where("spaceId").anyOf(stale).delete();
+      await db.shopping.where("spaceId").anyOf(stale).delete();
     }
   });
 }

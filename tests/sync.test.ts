@@ -107,6 +107,40 @@ describe("push", () => {
   });
 });
 
+describe("買い物リスト", () => {
+  const item = (id: string, spaceId: string, patch: Record<string, unknown> = {}): Mutation => ({
+    mutationId: mid(),
+    table: "shopping_items",
+    rowId: id,
+    op: "upsert",
+    patch: { spaceId, title: "交換フィルター", ...patch },
+  });
+
+  it("追加・買った印・削除が同期され、買った人が記録される", async () => {
+    await pull("yuji");
+    const { id: family } = await createSpace(d1, "yuji", { name: "家族" });
+    const inv = await createInvite(d1, "yuji", family, "http://x");
+    await acceptInvite(d1, "haruka", { token: new URL(inv.url).searchParams.get("t") });
+    await push("yuji", [item("s1", family, { note: "〇〇-123" })]);
+    await push("haruka", [{ mutationId: mid(), table: "shopping_items", rowId: "s1", op: "upsert", patch: { checkedAt: "2026-12-21T01:00:00Z" } }]);
+    let r = await pull("yuji");
+    expect(r.shoppingItems[0]).toMatchObject({ title: "交換フィルター", note: "〇〇-123", checkedBy: "haruka", createdBy: "yuji" });
+    await push("yuji", [{ mutationId: mid(), table: "shopping_items", rowId: "s1", op: "delete" }]);
+    r = await pull("haruka");
+    expect(r.shoppingItems[0].deletedAt).not.toBeNull();
+  });
+
+  it("他人のスペースには入れられず、スペースの移動もできない", async () => {
+    await pull("yuji");
+    await pull("other");
+    expect((await push("other", [item("s1", "personal-yuji")])).results[0].status).toBe("rejected");
+    await push("yuji", [item("s2", "personal-yuji")]);
+    await push("yuji", [{ mutationId: mid(), table: "shopping_items", rowId: "s2", op: "upsert", patch: { spaceId: "personal-other", title: "改名" } }]);
+    const row = raw.prepare("SELECT spaceId, title FROM shopping_items WHERE id='s2'").get() as { spaceId: string; title: string };
+    expect(row).toEqual({ spaceId: "personal-yuji", title: "改名" });
+  });
+});
+
 describe("共有", () => {
   it("招待で参加すると差分取得では来ない古い行を full で取れる", async () => {
     await pull("yuji");

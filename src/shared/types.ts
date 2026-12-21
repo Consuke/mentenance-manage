@@ -59,7 +59,20 @@ export interface Completion extends SyncRow {
   cost: number | null;
 }
 
-export type SyncTable = "tasks" | "completions";
+/** 買い物リストの1行。checkedAt があれば「買った」 */
+export interface ShoppingItem extends SyncRow {
+  id: string;
+  spaceId: string;
+  title: string;
+  note: string | null;
+  /** どのタスクのために買うか（任意） */
+  taskId: string | null;
+  checkedAt: string | null;
+  checkedBy: string | null;
+  createdBy: string;
+}
+
+export type SyncTable = "tasks" | "completions" | "shopping_items";
 export type MutationOp = "upsert" | "delete";
 
 export interface Mutation {
@@ -103,6 +116,7 @@ export interface PullResponse {
   members: SpaceMember[];
   tasks: Task[];
   completions: Completion[];
+  shoppingItems: ShoppingItem[];
   tombstones: Tombstone[];
 }
 
@@ -127,5 +141,17 @@ export const TASK_PATCH_FIELDS = [
 
 /** 端末から送ってよい完了記録の項目（taskId は新規作成時だけ） */
 export const COMPLETION_PATCH_FIELDS = ["taskId", "doneOn", "note", "cost"] as const;
+
+/** 端末から送ってよい買い物リストの項目（spaceId は新規作成時だけ） */
+export const SHOPPING_PATCH_FIELDS = ["spaceId", "title", "note", "taskId", "checkedAt"] as const;
+
+export type NotifyScope = "all" | "mine" | "personal";
+
+/** 通知の設定（ユーザーごと。サーバーに保存） */
+export interface NotifyPrefs {
+  /** 日本時間の何時に送るか。null は送らない */
+  hour: number | null;
+  scope: NotifyScope;
+}
 
 export const MAX_MUTATIONS_PER_PUSH = 100;

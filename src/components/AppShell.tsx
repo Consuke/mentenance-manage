@@ -10,6 +10,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { checkSession } from "../client/auth";
 import { getMeta, type LocalUser } from "../client/db";
+import { refreshPushSubscription } from "../client/push";
 import { startSync } from "../client/sync";
 
 type AuthState = { phase: "loading" } | { phase: "ready"; user: LocalUser; verified: boolean } | { phase: "signed-out" };
@@ -63,6 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       if (r.status === "ok") {
         setAuth({ phase: "ready", user: r.user, verified: true });
         startSync();
+        void refreshPushSubscription();
       } else if (r.status === "signed-out") {
         setAuth(cached ? { phase: "ready", user: cached, verified: false } : { phase: "signed-out" });
         if (cached) setSessionExpired(true);
@@ -90,7 +92,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     toastTimer.current = setTimeout(() => setToast(null), 6000);
   }, []);
 
-  const hasNav = ["/", "/history", "/members", "/settings"].some(
+  const hasNav = ["/", "/shopping", "/history", "/members", "/settings"].some(
     (p) => pathname === p || pathname === `${p}/`,
   );
 

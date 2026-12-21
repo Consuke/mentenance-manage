@@ -15,6 +15,13 @@
       "when": 1797639088701,
       "tag": "0001_seed_counter",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797886450571,
+      "tag": "0002_shopping_and_notify",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useSyncExternalStore } from "react";
 import { effectiveDue } from "../lib/schedule";
-import type { Completion, Space, SpaceMember, Task } from "../shared/types";
+import type { Completion, ShoppingItem, Space, SpaceMember, Task } from "../shared/types";
 import { db } from "./db";
 import { getSyncState, subscribeSync } from "./sync";
 
@@ -18,6 +18,7 @@ export interface AppData {
   members: SpaceMember[];
   tasks: TaskView[];
   completions: Completion[];
+  shopping: ShoppingItem[];
   spaceById: Map<string, Space>;
   memberName: (userId: string | null | undefined) => string;
 }
@@ -25,11 +26,12 @@ export interface AppData {
 /** 端末のデータをまとめて読む。書き込むと自動で読み直される */
 export function useAppData(): AppData | undefined {
   return useLiveQuery(async () => {
-    const [spaces, members, tasks, completions] = await Promise.all([
+    const [spaces, members, tasks, completions, shopping] = await Promise.all([
       db.spaces.toArray(),
       db.members.toArray(),
       db.tasks.toArray(),
       db.completions.toArray(),
+      db.shopping.toArray(),
     ]);
     const spaceById = new Map(spaces.map((s) => [s.id, s]));
     const live = completions.filter((c) => !c.deletedAt);
@@ -53,6 +55,7 @@ export function useAppData(): AppData | undefined {
       members: members.filter((m) => !m.deletedAt),
       tasks: views,
       completions: live,
+      shopping: shopping.filter((i) => !i.deletedAt && spaceById.has(i.spaceId)),
       spaceById,
       memberName: (id) => (id ? (names.get(id) ?? "（退出したメンバー）") : ""),
     };

@@ -16,6 +16,7 @@ import {
   renameSpace,
   revokeInvite,
 } from "./spaces";
+import { getPrefs, pushConfig, putPrefs, runReminders, sendTest, subscribe, unsubscribe } from "./notify";
 import { handlePull, handlePush } from "./sync";
 import { HttpError, json } from "./util";
 
@@ -50,12 +51,20 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
     return json(await inviteInfo(env.DB, url.searchParams.get("t"), userId));
   }
 
+  if (path === "/api/push/config" && method === "GET") return json(pushConfig(env));
+
   const userId = await getUserId(auth, request);
   if (!userId) throw new HttpError(401, "unauthorized");
   const db = env.DB;
 
   if (path === "/api/sync/push" && method === "POST") return json(await handlePush(db, userId, await readJson(request)));
   if (path === "/api/sync/pull" && method === "GET") return json(await handlePull(db, userId, url));
+
+  if (path === "/api/push/subscribe" && method === "POST") return json(await subscribe(db, userId, await readJson(request)));
+  if (path === "/api/push/unsubscribe" && method === "POST") return json(await unsubscribe(db, userId, await readJson(request)));
+  if (path === "/api/push/prefs" && method === "GET") return json(await getPrefs(db, userId));
+  if (path === "/api/push/prefs" && method === "PUT") return json(await putPrefs(db, userId, await readJson(request)));
+  if (path === "/api/push/test" && method === "POST") return json(await sendTest(env, userId));
 
   if (path === "/api/invite-accept" && method === "POST") return json(await acceptInvite(db, userId, await readJson(request)));
 
@@ -93,5 +102,15 @@ export default {
       console.error(e);
       return json({ error: "internal error" }, { status: 500 });
     }
+  },
+
+  /** 1時間ごとの Cron Trigger。設定した時刻（日本時間）になった人に期限のお知らせを送る */
+  async scheduled(controller, env, ctx): Promise<void> {
+    ctx.waitUntil(
+      runReminders(env, new Date(controller.scheduledTime)).then(
+        (r) => console.log("reminders", r),
+        (e) => console.error("reminders failed", e),
+      ),
+    );
   },
 } satisfies ExportedHandler<Env>;

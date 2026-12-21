@@ -5,6 +5,7 @@ import { signOut } from "../../client/auth";
 import { useSyncState } from "../../client/hooks";
 import { syncNow } from "../../client/sync";
 import { useUser } from "../../components/AppShell";
+import { NotifySettings } from "../../components/NotifySettings";
 import { BottomNav } from "../../components/ui";
 
 const STATUS_LABEL = {
@@ -40,23 +41,7 @@ export default function SettingsPage() {
       </div>
 
       <div className="page">
-        <div className="stack" style={{ gap: 12 }}>
-          <h2>期限のお知らせ</h2>
-          <div className="settings-box">
-            <div className="inline" style={{ justifyContent: "space-between" }}>
-              <div>
-                <div className="label">この端末</div>
-                <div style={{ fontSize: 14, color: "var(--muted)" }}>次の版で対応予定です</div>
-              </div>
-              <button type="button" className="add-btn" style={{ border: "none", fontFamily: "inherit" }} disabled>
-                通知を受け取る
-              </button>
-            </div>
-            <p className="help">
-              毎朝、期限が近いタスクをWebプッシュでお知らせする機能を準備中です。各タスクの「知らせる」の設定は今のうちに保存しておけます。
-            </p>
-          </div>
-        </div>
+        <NotifySettings />
 
         <div className="stack-sm">
           <h2>ホーム画面に追加</h2>
@@ -66,7 +51,7 @@ export default function SettingsPage() {
             <div className="callout">
               <b>iPhoneの方へ</b>
               <br />
-              Safariの共有ボタンから「ホーム画面に追加」をして、追加したアイコンから開いてください。端末のデータが消されにくくなり、今後の通知も受け取れるようになります（iOS 16.4以降）。
+              Safariの共有ボタンから「ホーム画面に追加」をして、追加したアイコンから開いてください。端末のデータが消されにくくなり、通知も受け取れるようになります（iOS 16.4以降）。
               <br />
               <b>Androidの方へ</b>
               <br />

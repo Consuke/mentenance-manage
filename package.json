@@ -13,7 +13,8 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "vapid": "node scripts/vapid.mjs"
   },
   "dependencies": {
     "better-auth": "^1.7.31",

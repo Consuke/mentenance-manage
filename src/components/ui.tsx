@@ -32,6 +32,7 @@ export function SimpleHeader({ title, back = "/" }: { title: string; back?: stri
 
 const NAV = [
   { href: "/", label: "ホーム" },
+  { href: "/shopping/", label: "買い物" },
   { href: "/history/", label: "履歴" },
   { href: "/members/", label: "メンバー" },
   { href: "/settings/", label: "設定" },

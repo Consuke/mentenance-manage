@@ -24,5 +24,7 @@
     // 公開URL。デプロイ後に表示される workers.dev のURL（または独自ドメイン）に置き換える
     "BETTER_AUTH_URL": "http://localhost:8787"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // 期限のお知らせ。1時間ごとに起きて、設定した時刻（日本時間）になった人にだけ送る
+  "triggers": { "crons": ["0 * * * *"] }
 }
