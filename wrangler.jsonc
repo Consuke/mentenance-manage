@@ -15,14 +15,15 @@
     {
       "binding": "DB",
       "database_name": "sumai-mente",
-      // `npx wrangler d1 create sumai-mente --location apac` で表示された ID に置き換える
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // 本番の D1（`npx wrangler d1 create sumai-mente --location apac` で作ったもの）
+      "database_id": "0b219c11-de4c-4e9a-ac5d-bf6580e62572",
       "migrations_dir": "drizzle"
     }
   ],
   "vars": {
-    // 公開URL。デプロイ後に表示される workers.dev のURL（または独自ドメイン）に置き換える
-    "BETTER_AUTH_URL": "http://localhost:8787"
+    // 公開URL（末尾の / なし）。独自ドメインにしたらここと Google 側の設定を変える
+    // ローカル開発では .dev.vars の BETTER_AUTH_URL が優先される
+    "BETTER_AUTH_URL": "https://sumai-mente.heiseirider20.workers.dev"
   },
   "observability": { "enabled": true },
   // 期限のお知らせ。1時間ごとに起きて、設定した時刻（日本時間）になった人にだけ送る

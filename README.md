@@ -125,7 +125,10 @@ Cloudflare ダッシュボード →「Workers & Pages」→ `sumai-mente` →�
 - デプロイコマンド：`npx wrangler deploy`
 
 を設定すると、push のたびに公開されます（無料プランでも使えます）。
-`database_id` と `BETTER_AUTH_URL` を書き換えた `wrangler.jsonc` はコミットしておいてください（どちらも秘密の値ではありません）。
+
+注意：
+- 自動ビルドは GitHub のブランチの中身を使います。`database_id` と `BETTER_AUTH_URL` を書き換えた `wrangler.jsonc` は必ずコミットしてください（どちらも秘密の値ではありません）。手元だけで書き換えると、ビルドが失敗したり、ログインが `redirect_uri_mismatch` になったりします
+- 自動ビルドはテーブルを作りません（標準のビルド用トークンに D1 の権限が無いため）。`drizzle/` に新しいマイグレーションが増えたときは、push の前に手元で `npm run db:migrate:remote` を実行してください
 
 ### 8.（任意）独自ドメイン
 

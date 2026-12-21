@@ -2,6 +2,7 @@
 BETTER_AUTH_SECRET=ここに32文字以上のランダムな文字列
 GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxx
-# next dev（localhost:3000）から使うとき
+# next dev（localhost:3000）から使うとき。npm run preview（localhost:8787）なら http://localhost:8787
+# （wrangler.jsonc の本番URLより、こちらが優先される）
 BETTER_AUTH_URL=http://localhost:3000
 TRUSTED_ORIGINS=http://localhost:3000,http://localhost:8787
